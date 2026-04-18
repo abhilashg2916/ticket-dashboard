@@ -1,0 +1,36 @@
+/* TABLE LAYOUT */
+
+.ticket-grid {
+  display: grid;
+  grid-template-columns:
+    1fr
+    2fr
+    1.5fr
+    1fr
+    1.5fr
+    1fr
+    0.7fr
+    1fr
+    1.2fr
+    auto;
+
+  gap: 10px;
+  align-items: center;
+}
+
+.ticket-grid input,
+.ticket-grid select {
+  width: 100%;
+}
+
+/* Responsive */
+@media (max-width: 1100px) {
+  .ticket-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Selected row */
+.selected-row {
+  background: #d6eaff !important;
+}

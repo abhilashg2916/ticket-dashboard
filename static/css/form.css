@@ -1,0 +1,76 @@
+/* FORM LAYOUT */
+
+.form-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* Inputs */
+.form-row input,
+.form-row select:not(.small-select) {
+  flex: 1 1 140px;
+}
+
+/* Owner */
+.owner-field {
+  position: relative;
+  flex: 1 1 160px;
+}
+
+/* Owner suggestions */
+#ownerSuggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  width: 100%;
+  background: #f4f6f9;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 12px;
+  color: #888;
+  display: none;
+  max-height: 120px;
+  overflow-y: auto;
+  z-index: 9999;
+}
+
+#ownerSuggestions div {
+  padding: 6px;
+  cursor: pointer;
+}
+
+#ownerSuggestions div:hover {
+  background: #eef3ff;
+}
+
+/* Escalation */
+.esc-group {
+  display: flex;
+  align-items: center;
+  flex: 1 1 160px;
+}
+
+/* Smaller dropdowns */
+.form-row select[name="priority"],
+.form-row select[name="status"],
+.form-row select[name="ticket_type"] {
+  flex: 0 0 auto;
+  width: auto;
+}
+
+/* Product */
+.form-row select[name="product"] {
+  flex: 0 0 110px;
+}
+
+/* Date */
+.form-row input[type="date"] {
+  flex: 0 0 140px;
+}
+
+/* Button */
+.form-row button {
+  flex: 0 0 auto;
+}

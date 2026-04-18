@@ -1,0 +1,65 @@
+<!-- =========================================================
+📌 Escalation View
+
+Purpose:
+- Shows only escalated tickets
+- Allows escalation updates
+
+Used by:
+- /escalated route
+
+========================================================= -->
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Escalations</title>
+
+  <link rel="stylesheet" href="/static/css/main.css">
+  <link rel="stylesheet" href="/static/css/form.css">
+  <link rel="stylesheet" href="/static/css/dropdown.css">
+  <link rel="stylesheet" href="/static/css/table.css">
+</head>
+
+<body>
+
+<div class="card">
+  <h3>Escalation Tickets</h3>
+
+  <table>
+    <tr>
+      <th>ID</th>
+      <th>Description</th>
+      <th>Owner</th>
+      <th>Priority</th>
+      <th>Status</th>
+      <th>Actions</th>
+    </tr>
+
+    {% for r in data %}
+    <tr>
+      <td>{{ r[1] }}</td>
+      <td>{{ r[2] }}</td>
+      <td>{{ r[3] }}</td>
+      <td>{{ r[6] }}</td>
+      <td>{{ r[7] }}</td>
+
+      <td>
+        <div class="dropdown">
+          <button class="dropbtn">⋮</button>
+
+          <div class="dropdown-content">
+            <a onclick="markResolved('{{ r[0] }}')">Mark Resolved</a>
+            <a onclick="deleteTicket('{{ r[0] }}')">Delete</a>
+          </div>
+        </div>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+<script src="/static/js/dropdown.js"></script>
+<script src="/static/js/main.js"></script>
+
+</body>
+</html>

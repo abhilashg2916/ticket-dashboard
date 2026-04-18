@@ -1,0 +1,1876 @@
+<!-- =========================================================
+📌 Main Dashboard UI
+
+Purpose:
+- Displays ticket dashboard
+- Input form for new tickets
+- Shows MB / KCRA grouped data
+- Handles user presence (who is online)
+
+Connected Files:
+- main.js → core logic
+- dropdown.js → dropdown behavior
+- owner.js → user selection / presence
+
+Notes:
+- Do NOT remove IDs (used by JS)
+- Styling is critical for layout
+
+========================================================= -->
+<!DOCTYPE html>
+<html>
+<head>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="/static/AppIcon.ico" type="image/x-icon">
+<title>Ticket Dashboard</title>
+
+<style>
+
+.ticket-grid {
+  display: grid;
+  grid-template-columns: 
+    1fr   /* Ticket ID */
+    2fr   /* Description */
+    1.5fr /* Owner */
+    1fr   /* Product */
+    1.5fr /* Escalation */
+    1fr   /* Type */
+    0.7fr /* Priority */
+    1fr   /* Status */
+    1.2fr /* Date */
+    auto; /* Button */
+
+  gap: 10px;
+  align-items: center;
+}
+
+/* Make inputs fill their grid cell */
+.ticket-grid input,
+.ticket-grid select {
+  width: 100%;
+  padding: 6px;
+  box-sizing: border-box;
+}
+
+/* Owner suggestions positioning */
+.owner-field {
+  position: relative;
+}
+
+/* Escalation inline */
+.esc-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Responsive (very important) */
+@media (max-width: 1100px) {
+  .ticket-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+/* Common row styling */
+.form-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+/* 🔹 TOP ROW (important fields grow more) */
+.top-row input {
+  flex: 1 1 220px;
+  min-width: 160px;
+}
+
+.top-row select {
+  flex: 0 0 120px;
+}
+
+/* Owner field */
+.owner-field {
+  position: relative;
+  flex: 1 1 180px;
+}
+
+/* 🔹 BOTTOM ROW (compact fields) */
+.bottom-row select {
+  flex: 0 0 110px;
+}
+
+.bottom-row input[type="date"] {
+  flex: 0 0 150px;
+}
+
+/* Escalation */
+.esc-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 180px;
+}
+
+/* Button */
+button {
+  padding: 6px 14px;
+  flex: 0 0 auto;
+}
+
+/* Responsive behavior */
+@media (max-width: 1000px) {
+  .form-row {
+    flex-wrap: wrap;
+  }
+}
+
+/* All inputs + selects */
+.form-row input,
+.form-row select {
+  flex: 1 1 140px;         /* flexible width */
+  min-width: 120px;
+  padding: 6px;
+}
+
+/* Owner field wrapper fix */
+.form-row div[style*="inline-flex"] {
+  flex: 1 1 160px;
+}
+
+.form-row button {
+  flex: 0 0 auto;
+}
+/* OWNER INPUT FIX */
+#ownerInput {
+  width: 140px;
+}
+
+/* Suggestions dropdown */
+#ownerSuggestions {
+  position: absolute;
+  top: calc(100% + 4px);   /* ✅ forces BELOW input */
+  left: 0;
+
+  width: 100%;
+  background: #f4f6f9;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+
+  font-size: 12px;        /* ✅ same as tip */
+  color: #888;            /* ✅ mild color like tip */
+
+  box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+
+  display: none;
+  max-height: 120px;
+  overflow-y: auto;
+  z-index: 9999;
+}
+
+/* Each suggestion item */
+#ownerSuggestions div {
+  padding: 6px 8px;
+  cursor: pointer;
+
+  display: block;          /* ✅ horizontal stacking (fix issue) */
+  white-space: nowrap;     /* prevents breaking text */
+}
+
+#ownerSuggestions div:hover {
+  background: #eef3ff;
+  color: #2c3e50;
+}
+.selected-row {
+  background: #d6eaff !important;
+}
+/* HEADER LAYOUT */
+.header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* LEFT SIDE */
+.header-left {
+  display: flex;
+  flex-direction: column;
+}
+
+.sub-info {
+  font-size: 13px;
+  color: #7f8c8d;
+  margin-top: 4px;
+}
+
+/* RIGHT SIDE */
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+/* TIME BOX */
+.time-box {
+  text-align: right;
+  font-size: 12px;
+  color: #555;
+  background: #f4f6f9;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+
+/* DISCUSSION BADGE (PRO LOOK) */
+#discussionBadge {
+  position: relative;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  color: #2c3e50;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #eef3ff;
+  transition: all 0.2s ease;
+}
+
+/* Hover */
+#discussionBadge:hover {
+  background: #dce6ff;
+  transform: translateY(-1px);
+}
+
+/* COUNT BADGE */
+#discussionCount {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  background: #e74c3c;
+  color: white;
+  font-size: 10px;
+  padding: 3px 6px;
+  border-radius: 50px;
+  font-weight: bold;
+  min-width: 18px;
+  text-align: center;
+}
+
+/* Dropdown container */
+.dropdown {
+  position: relative;
+  display: inline-block;
+}
+.dropdown-content {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 99999;   /* 🔥 this is the key fix */
+}
+.title {
+  margin: 0;
+  font-weight: 600;
+  font-size: 22px;
+  position: relative;
+  display: inline-block;
+}
+
+/* subtle underline animation */
+.title::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -4px;
+  width: 0%;
+  height: 2px;
+  background: #3498db;
+  transition: width 0.3s ease;
+}
+
+.title:hover::after {
+  width: 100%;
+}
+
+/* Button */
+.dropbtn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* SVG icon */
+.dropbtn svg {
+  width: 16px;
+  height: 16px;
+  fill: #2c3e50;
+}
+
+/* Hover effect */
+.dropbtn:hover {
+  background: #ecf0f1;
+}
+
+/* Dropdown menu */
+.dropdown-content {
+  display: none;
+  position: absolute;
+  right: 0;
+  background: white;
+  min-width: 200px;
+  box-shadow: 0px 6px 16px rgba(0,0,0,0.15);
+  border-radius: 10px;
+  z-index: 999;
+  overflow: hidden;
+  padding: 5px 0;
+}
+
+/* Menu items */
+.dropdown-content a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  text-decoration: none;
+  color: #2c3e50;
+  font-size: 13px;
+  cursor: pointer;
+}
+/* Smaller dropdowns */
+.form-row select[name="priority"],
+.form-row select[name="status"] {
+  flex: 0 0 110px;
+}
+/* Date field */
+.form-row input[type="date"] {
+  flex: 0 0 150px;
+}
+/* Button */
+.form-row button {
+  flex: 0 0 auto;
+  padding: 6px 14px;
+}
+/* Hover */
+.dropdown-content a:hover {
+  background: #f4f6f9;
+}
+
+/* Danger actions */
+.danger {
+  color: #e74c3c;
+}
+
+.danger:hover {
+  background: #fdecea;
+}
+
+/* Prevent cutoff inside table */
+td {
+  overflow: visible;
+}
+body {
+  font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+  background: #f4f6f9;
+  padding: 20px;
+  color: #2c3e50;
+}
+.actions button,
+.edit-box button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
+  padding: 4px;
+}
+
+.actions button:hover,
+.edit-box button:hover {
+  transform: scale(1.2);
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.card {
+  background: white;
+  padding: 18px;
+  border-radius: 14px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* 
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+  z-index: 10;
+}*/
+
+.card {
+  position: relative;
+  z-index: 0;
+}
+
+.card:hover {
+transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+  z-index: 10;
+}
+
+/* Table cleaner */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+}
+
+th {
+  background: #2c3e50;
+  color: white;
+  padding: 10px;
+  font-size: 13px;
+  text-align: left;
+}
+
+td {
+  padding: 10px;
+  font-size: 13px;
+  vertical-align: middle;
+  border-bottom: 1px solid #eee;
+}
+
+/* zebra striping */
+tr:nth-child(even) {
+  background: #fafafa;
+}
+
+/* hover */
+tr:hover {
+  background: #eef3f7;
+}
+
+/* Better spacing for description */
+td:nth-child(2) { width:140px; }   /* ID */
+td:nth-child(3) { width:260px; }   /* Description */
+td:nth-child(4) { width:140px; }   /* Owner */
+td:nth-child(7) { width:260px; }   /* Latest Update */
+
+/* Notes area clean */
+textarea {
+  width: 95%;
+  height: 50px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+  padding: 6px;
+  font-size: 13px;
+  outline: none;
+  transition: border 0.2s;
+}
+
+textarea:focus {
+  border: 1px solid #3498db;
+}
+
+#discussionBadge:hover {
+  transform: scale(1.1);
+}
+
+#discussionBadge {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  padding: 6px 12px;
+  border-radius: 10px;
+
+  background: #f0f4ff;
+  border: 1px solid #d6e4ff;
+
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.discussion-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #2c3e50;
+}
+
+#discussionCount {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+
+  background: #e74c3c;
+  color: white;
+
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 12px;
+
+  font-weight: bold;
+  min-width: 18px;
+  text-align: center;
+}
+
+#discussionBadge:hover {
+  background: #e6edff;
+  transform: translateY(-1px);
+}
+
+#discussionBadge:active {
+  transform: scale(0.96);
+}
+
+/* Buttons */
+button {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 8px;
+  background: #3498db;
+  color: white;
+  cursor: pointer;
+  font-size: 13px;
+  transition: all 0.2s ease;
+}
+
+/* hover effect */
+button:hover {
+  background: #2980b9;
+  transform: translateY(-1px);
+}
+
+/* click feel */
+button:active {
+  transform: scale(0.97);
+}
+
+input, select, textarea {
+  border-radius: 8px;
+  border: 1px solid #ddd;
+  padding: 6px;
+  font-size: 13px;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+input:focus, select:focus, textarea:focus {
+  border-color: #3498db;
+  box-shadow: 0 0 4px rgba(52,152,219,0.2);
+}
+
+h3 {
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+
+h4 {
+  margin-top: 15px;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+/* Status dropdown */
+select {
+  padding:3px;
+}
+
+/* Row highlights */
+.red { background:#f8d7da; }
+.orange { background:#fff3cd; }
+
+/* Actions inline */
+.actions {
+  display:flex;
+  gap:5px;
+}
+
+/* Hover effect */
+tr:hover {
+  background:#eef3f7;
+}
+.edit-box {
+  display: none;
+}
+
+#toast {
+  
+  position: fixed;          
+  bottom: 30px;             
+  right: 30px;
+  background: #2ecc71;
+  color: white;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: all 0.4s ease;
+  z-index: 9999;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+}
+
+#toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+#toast.error {
+  background: #e74c3c;
+}
+
+#toast.warning {
+  background: #f39c12;
+}
+td span:hover {
+  background: #eef3f7;
+  border-radius: 4px;
+  padding: 2px 4px;
+}
+
+.sticky {
+  padding:10px;
+  border-radius:8px;
+  width:220px;
+  position:relative;
+  box-shadow:0 2px 5px rgba(0,0,0,0.2);
+}
+
+.urgent { background:#f8d7da; }   /* red */
+.high   { background:#fff3cd; }   /* yellow */
+.normal { background:#e2e3e5; }   /* grey */
+
+.sticky button {
+  position:absolute;
+  top:5px;
+  right:5px;
+  border:none;
+  background:none;
+  cursor:pointer;
+}
+
+/* Sticky note auto width */
+.sticky {
+  display: inline-block;
+  width: fit-content;
+  max-width: 280px;
+  min-width: 120px;
+  
+  padding: 12px;
+  margin: 10px;
+  
+  border-radius: 12px;
+  position: relative;
+  
+  box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+}
+
+/* Text wraps nicely */
+.noteText {
+  word-wrap: break-word;
+  white-space: pre-wrap;
+  margin-bottom: 10px;
+}
+
+/* Time styling */
+.timeText {
+  font-size: 11px;
+  color: #555;
+  line-height: 1.4;
+}
+
+/* Delete button top-right */
+.deleteBtn {
+  position: absolute;
+  top: 5px;
+  right: 8px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* Container layout */
+#discussionList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+  
+
+/* Priority colors */
+.sticky.urgent {
+  background: #ffe5e5;
+}
+
+.sticky.high {
+  background: #fff8cc;
+}
+
+.sticky.normal {
+  background: #f5f5f5;
+}
+.sticky.editing {
+  border: 2px solid #3498db;
+}
+/* Delete button */
+.sticky button {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+#discussionPanel {
+  z-index: 99998;
+}
+#discussionTab {
+  position: fixed;
+  top: 50%;
+  right: -40px;   /* push slightly outside */
+  transform: translateY(-50%) rotate(-90deg);
+
+  background: #2b7cff;
+  color: white;
+  padding: 10px 18px;
+  cursor: pointer;
+  border-radius: 6px 6px 0 0;
+
+  font-size: 14px;
+  z-index: 99999;   /* VERY HIGH */
+}
+#discussionTab:hover {
+  background: #1f5edb;
+}
+.card {
+  opacity: 0;
+  animation: fadeIn 0.4s ease forwards;
+}
+
+@keyframes fadeIn {
+  to {
+    opacity: 1;
+  }
+}
+
+.action-bar {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.action-bar button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 500;
+
+  border-radius: 10px;
+  background: #3498db;
+  color: white;
+
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+}
+
+.action-bar button:hover {
+  background: #2c80b4;
+  transform: translateY(-1px);
+}
+
+/* Escalation group inline */
+.esc-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 1 1 160px;
+}
+#esc_id {
+  width: 100%;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div id="refreshStatus" style="
+  position: fixed;
+  bottom: 10px;
+  right: 15px;
+  font-size: 12px;
+  color: #555;
+  background: #ecf0f1;
+  padding: 6px 10px;
+  border-radius: 6px;
+  z-index: 9999;
+">
+  Page auto refresh in: 60s
+</div>
+<div id="discussionTab" onclick="toggleDiscussionPanel()">
+  + Add Discussion
+</div>
+
+<div class="card header">
+
+  <!-- TOP ROW -->
+  <div class="header-row">
+
+    <!-- LEFT -->
+    <div class="header-left">
+      <h2 class="title">Ticket Dashboard</h2>
+      <div class="sub-info">
+        MB Tickets: {{mb_count}} | KCra Tickets: {{kcra_count}}
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="header-right">
+
+      <!-- Discussion Badge -->
+      <div id="discussionBadge" onclick="goToDiscussions()">
+        💬 Discussions
+        <span id="discussionCount">0</span>
+      </div>
+
+      <!-- Time -->
+      <div class="time-box">
+        <div>IST: {{ist_time}}</div>
+        <div>EST: {{est_time}}</div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- 🔥 ACTION BUTTON ROW (THIS WAS MISSING) -->
+  <div class="action-bar">
+    <button onclick="exportCSV()">📊 Export History</button>
+    <button onclick="generateNotes()">📝 Export Notes</button>
+    <button onclick="copyNotes()">📋 Copy Notes</button>
+    <button onclick="window.location.href='/escalated'">🚨 Escalated View</button>
+  </div>
+
+</div>
+  <div id="notesContainer" style="display:none; position:relative; margin-top:10px;">
+
+    <span onclick="hideNotes()" 
+          style="position:absolute; top:5px; right:10px; cursor:pointer; font-size:18px;">
+        ❌
+    </span>
+
+    <pre id="notes" style="white-space: pre-wrap; padding-top:20px;"></pre>
+
+  </div>
+</div>
+
+<div class="card">
+<h3>Add Ticket</h3>
+<form method="POST" action="/add" class="ticket-grid">
+
+  <!-- Row 1 -->
+  <input name="ticket_id" placeholder="Ticket ID" required>
+  <input name="description" placeholder="Description" required>
+
+  <div class="owner-field">
+    <input name="owner" id="ownerInput" placeholder="Owner" autocomplete="off">
+    <div id="ownerSuggestions"></div>
+  </div>
+
+  <select name="product" onchange="handleProduct(this.value)">
+    <option value="">Product</option>
+    <option value="MB">MB</option>
+    <option value="KCRA">KCRA</option>
+  </select>
+
+  <!-- Row 2 -->
+  <div class="esc-group">
+    <label id="esc_label" style="display:none;">Escalation:</label>
+    <input name="escalation_id" id="esc_id" placeholder="Escalation ID" style="display:none;">
+  </div>
+
+  <select name="ticket_type">
+    <option>Incident</option>
+    <option>Task</option>
+  </select>
+
+  <select name="priority">
+    <option>P1</option>
+    <option>P2</option>
+    <option>P3</option>
+  </select>
+
+  <select name="status">
+    <option>Pending</option>
+    <option>In Progress</option>
+  </select>
+
+  <input name="created_date" type="date" required>
+
+  <button type="submit">Add</button>
+
+</form>
+</div>
+
+{% for product, data in grouped.items() %}
+<div class="card">
+
+<h3>
+  {{product}}
+  <span style="background:#2ecc71; color:white; padding:2px 6px; border-radius:5px; font-size:11px;">
+    INC: {{counts[product].incident}}
+  </span>
+  &nbsp
+  <span style="background:#3498db; color:white; padding:2px 6px; border-radius:5px; font-size:11px;">
+    TASK: {{counts[product].task}}
+  </span>
+</h3>
+
+<!-- 🔹 INCIDENTS -->
+<h4>🟢 Incidents</h4>
+<table>
+<tr>
+<th>Select</th>
+<th>ID</th>
+<th>Description</th>
+<th>Owner</th>
+<th>Status</th>
+<th>Days</th>
+<th>Latest Update</th>
+<th>Escalation ID</th>
+<th>Actions</th>
+</tr>
+
+{% for t in data if t.ticket_type == 'Incident' %}
+<tr class="{% if t.days > 20 %}red{% elif t.days > 10 %}orange{% endif %}">
+<td>
+  <input type="checkbox" class="row-select" data-id="{{t.id}}" onchange="handleSelection(this)">
+</td>
+<td>
+  {{t.id}}
+  {% if t.stale %} ⚠️ {% endif %}
+</td>
+<td title="{{t.desc}}">
+  {{t.desc[:60]}}{% if t.desc|length > 60 %}...{% endif %}
+</td>
+<td>{{t.owner}}</td>
+
+<td>
+<select onchange="updateStatus('{{t.id}}', this.value)">
+<option {% if t.status=='Pending' %}selected{% endif %}>Pending</option>
+<option {% if t.status=='In Progress' %}selected{% endif %}>In Progress</option>
+</select>
+</td>
+
+<td>{{t.days}}</td>
+
+<td>
+<span id="text_{{t.id}}" 
+      ondblclick="editNoteInline('{{t.id}}')" 
+      title="Double click to edit"
+      style="cursor:pointer;">
+  {{t.note or 'No update'}}
+</span>
+<div id="edit_{{t.id}}" class="edit-box">
+<textarea id="note_{{t.id}}">{{t.note}}</textarea>
+<br>
+
+</div>
+</td>
+
+<td>
+  <span id="esc_text_{{t.id}}" 
+        ondblclick="editEsc('{{t.id}}')"
+        style="cursor:pointer;">
+    {{t.escalation_id if t.escalation_id else '-' }}
+  </span>
+
+  <input id="esc_input_{{t.id}}" 
+         style="display:none; width:100px;">
+</td>
+
+<td>
+  <div class="dropdown">
+    
+    <button class="dropbtn" title="Actions">
+      <svg viewBox="0 0 24 24">
+        <circle cx="12" cy="5" r="2"></circle>
+        <circle cx="12" cy="12" r="2"></circle>
+        <circle cx="12" cy="19" r="2"></circle>
+      </svg>
+    </button>
+
+    <div class="dropdown-content">
+  
+      <a onclick="viewHistory('{{t.id}}')">📜 View History</a>
+      <a onclick="editLastHistory('{{t.id}}')">📝 Edit Last Update</a>
+      <a onclick="deleteLastHistory('{{t.id}}')" class="danger">❌ Delete Last Update</a>
+      <a onclick="markResolved('{{t.id}}')" class="danger">✅ Mark as Resolved</a>
+    </div>
+
+  </div>
+</td>
+</tr>
+{% endfor %}
+
+<hr>
+</table>
+<hr>
+<br>
+<!-- 🔹 TASKS -->
+<h4>🔵 Tasks</h4>
+<table>
+<tr>
+<th>Select</th>
+<th>ID</th>
+<th>Description</th>
+<th>Owner</th>
+<th>Status</th>
+<th>Days</th>
+<th>Latest Update</th>
+<th>Escalation ID</th>
+<th>Actions</th>
+</tr>
+
+{% for t in data if t.ticket_type == 'Task' %}
+<tr class="{% if t.days > 20 %}red{% elif t.days > 10 %}orange{% endif %}">
+<td>
+  <input type="checkbox" class="row-select" data-id="{{t.id}}" onchange="handleSelection(this)">
+</td>
+<td>
+  {{t.id}}
+  {% if t.stale %} ⚠️ {% endif %}
+</td>
+<td title="{{t.desc}}">
+  {{t.desc[:60]}}{% if t.desc|length > 60 %}...{% endif %}
+</td>
+<td>{{t.owner}}</td>
+
+<td>
+<select onchange="updateStatus('{{t.id}}', this.value)">
+<option {% if t.status=='Pending' %}selected{% endif %}>Pending</option>
+<option {% if t.status=='In Progress' %}selected{% endif %}>In Progress</option>
+</select>
+</td>
+
+<td>{{t.days}}</td>
+
+<td>
+<span id="text_{{t.id}}" 
+      ondblclick="editNoteInline('{{t.id}}')" 
+      title="Double click to edit"
+      style="cursor:pointer;">
+  {{t.note or 'No update'}}
+</span>
+<div id="edit_{{t.id}}" class="edit-box">
+<textarea id="note_{{t.id}}">{{t.note}}</textarea>
+<br>
+
+</div>
+</td>
+
+<td>{{t.escalation_id if t.escalation_id else '-'}}</td>
+
+<td>
+  <div class="dropdown">
+    
+    <button class="dropbtn" title="Actions">
+      <svg viewBox="0 0 24 24">
+        <circle cx="12" cy="5" r="2"></circle>
+        <circle cx="12" cy="12" r="2"></circle>
+        <circle cx="12" cy="19" r="2"></circle>
+      </svg>
+    </button>
+
+    <div class="dropdown-content">
+ 
+      <a onclick="viewHistory('{{t.id}}')">📜 View History</a>
+      <a onclick="editLastHistory('{{t.id}}')">📝 Edit Last Update</a>
+      <a onclick="deleteLastHistory('{{t.id}}')" class="danger">❌ Delete Last Update</a>
+      <a onclick="markResolved('{{t.id}}')" class="danger">✅ Mark as Resolved</a>
+    </div>
+
+  </div>
+</td>
+</tr>
+{% endfor %}
+
+
+
+</table>
+
+</div>
+{% endfor %}
+
+
+  <!-- Notes -->
+  <div id="discussionList" style="
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+  "></div>
+
+</div>
+ 
+<div id="discussionPanel" style="
+  position: fixed;
+  top: 0;                 /* 🔥 start from top */
+  height: 100%;           /* full height */
+  right: -400px;
+  width: 350px;
+
+  background: #fff;
+  box-shadow: -2px 0 10px rgba(0,0,0,0.2);
+
+  padding: 15px;
+  transition: right 0.3s ease;
+  z-index: 9999;
+
+  border-radius: 10px 0 0 10px;
+  overflow-y: auto;
+">
+
+  <div style="display:flex; justify-content:space-between; align-items:center;">
+  <h3 style="margin:0;">Other Discussion</h3>
+
+  <span onclick="toggleDiscussionPanel()" style="
+    cursor:pointer;
+    font-size:18px;
+    font-weight:bold;
+    color:#555;
+  ">✖</span>
+</div>
+
+<br>
+
+  <textarea id="noteInput" placeholder="Add a note..." style="width:100%; height:80px;"></textarea>
+
+  <div style="margin-top:8px; display:flex; justify-content:space-between;">
+    <select id="priorityInput">
+      <option value="urgent">🔴 Urgent</option>
+      <option value="high">🟡 High</option>
+      <option value="normal" selected>⚫ Normal</option>
+    </select>
+
+    <button onclick="addDiscussion()">Save</button>
+  </div>
+
+  <hr>
+
+   <!-- <div id="discussionList" style="display:flex; flex-direction:column; gap:10px;"></div>-->
+
+</div>
+<script>
+
+let selectedTickets = new Set();
+function markResolved(id){
+  if(!confirm(`Mark ${id} as resolved?`)) return;
+
+  fetch('/resolve/' + id, { method:'POST' })
+  .then(()=>{
+    showToast(`Resolved ${id} ✅`);
+    setTimeout(()=>location.reload(), 800);
+  })
+  .catch(()=>{
+    showToast("Failed ❌", "error");
+  });
+}
+function handleSelection(cb) {
+  const id = cb.dataset.id;
+
+  if (cb.checked) {
+    selectedTickets.add(id);
+  } else {
+    selectedTickets.delete(id);
+  }
+
+  showFloatingHint();
+
+  // ✅ FIX: remove focus from checkbox
+  cb.blur();
+
+  // ✅ ensure key listener works immediately
+  document.body.focus();
+}
+document.addEventListener("click", function(e){
+  if(!e.target.closest("#ownerInput")){
+    box.style.display = "none";
+  }
+});
+document.addEventListener("change", function(e){
+  if(e.target.classList.contains("row-select")){
+    const row = e.target.closest("tr");
+
+    if(e.target.checked){
+      row.classList.add("selected-row");
+    } else {
+      row.classList.remove("selected-row");
+    }
+  }
+});
+document.addEventListener("DOMContentLoaded", function(){
+  console.log("DOM fully loaded");
+});
+console.log("JS STARTED");
+document.addEventListener("keydown", function(e) {
+  if (e.key === "Escape") {
+    const panel = document.getElementById("discussionPanel");
+
+    if (panel && getComputedStyle(panel).right === "0px") {
+      panel.style.right = "-400px";
+    }
+  }
+});
+document.addEventListener("keydown", function(e){
+
+  const active = document.activeElement;
+  if(active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA")){
+    return;
+  }
+
+  if(e.key.toLowerCase() === "d"){
+
+    if(selectedTickets.size === 0){
+      showToast("No ticket selected ⚠️", "warning");
+      return;
+    }
+
+    const ids = Array.from(selectedTickets);
+
+    if(!confirm(`Delete ${ids.length} ticket(s)?\n\n${ids.join(", ")}`)){
+      return;
+    }
+
+    Promise.all(ids.map(id => 
+  fetch('/delete/' + id, { method: 'POST' })
+))
+.then(() => {
+  showToast(`Deleted ${ids.length} ticket(s) 🗑️`);
+  setTimeout(() => location.reload(), 800);
+})
+.catch(() => {
+  showToast("Delete failed ❌", "error");
+});
+  }
+});
+function deleteTicket(id){
+  fetch('/delete/' + id, {
+    method: 'POST'
+  })
+  .then(() => {
+    showToast(`Deleted ${id} 🗑️`);
+    setTimeout(() => location.reload(), 800);
+  })
+  .catch(() => {
+    showToast("Delete failed ❌", "error");
+  });
+}
+function goToDiscussions() {
+  const el = document.getElementById("discussionList");
+
+  if (el) {
+    el.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+
+    // highlight effect
+    el.style.transition = "background 0.5s";
+    el.style.background = "#eaf3ff";
+
+    setTimeout(() => {
+      el.style.background = "transparent";
+    }, 1500);
+  }
+}
+
+function toggleDiscussionPanel() {
+  const panel = document.getElementById("discussionPanel");
+
+  const isOpen = getComputedStyle(panel).right === "0px";
+
+  panel.style.right = isOpen ? "-400px" : "0px";
+}
+
+function toggleDiscussionInput(){
+  let box = document.getElementById('discussionInputBox');
+  box.style.display = box.style.display === 'none' ? 'block' : 'none';
+}
+
+
+document.addEventListener("click", function(e){
+
+  // Close all dropdowns
+  document.querySelectorAll(".dropdown-content")
+    .forEach(menu => menu.style.display = "none");
+
+  // Open clicked dropdown
+  if(e.target.closest(".dropbtn")){
+    let menu = e.target.closest(".dropdown").querySelector(".dropdown-content");
+    menu.style.display = "block";
+    e.stopPropagation();
+  }
+
+});
+function editEsc(id){
+  const text = document.getElementById("esc_text_" + id);
+  const input = document.getElementById("esc_input_" + id);
+
+  input.value = text.innerText === "-" ? "" : text.innerText;
+
+  text.style.display = "none";
+  input.style.display = "inline";
+
+  input.focus();
+
+  input.onblur = () => saveEsc(id);
+  input.onkeydown = (e) => {
+    if(e.key === "Enter") saveEsc(id);
+  };
+}
+
+function saveEsc(id){
+  const input = document.getElementById("esc_input_" + id);
+  const text = document.getElementById("esc_text_" + id);
+
+  fetch('/update_esc', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({id:id, esc:input.value})
+  })
+  .then(()=>{
+    text.innerText = input.value || "-";
+    text.style.display = "inline";
+    input.style.display = "none";
+
+    showToast("Escalation updated 🔄");
+  });
+}
+function editNoteInline(id){
+  const text = document.getElementById('text_'+id);
+  const edit = document.getElementById('edit_'+id);
+  const textarea = document.getElementById('note_'+id);
+
+  // Show edit mode
+  text.style.display = 'none';
+  edit.style.display = 'block';
+
+  textarea.focus();
+  textarea.select();
+
+  // Remove old listeners
+  textarea.onkeydown = null;
+
+  // ENTER → Save
+  textarea.onkeydown = function(e){
+    if(e.key === "Enter"){
+      e.preventDefault();
+      saveNote(id);
+    }
+
+    if(e.key === "Escape"){
+      cancelEdit(id);
+    }
+  };
+
+  // CLICK OUTSIDE → Save
+  setTimeout(() => {
+    document.addEventListener('click', outsideClick);
+  }, 0);
+
+  function outsideClick(e){
+    if(!edit.contains(e.target)){
+      saveNote(id);
+      document.removeEventListener('click', outsideClick);
+    }
+  }
+}
+function editLastHistory(id){
+  let newNote = prompt("Edit last update:");
+  if(!newNote) return;
+
+  fetch('/history/edit_last', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({id:id, note:newNote})
+  })
+.then(()=>{
+  showToast("Last update edited ✏️");
+  setTimeout(()=>location.reload(), 2500);
+})
+.catch(()=>{
+  showToast("Edit failed ❌", "error");
+});
+}
+
+function deleteLastHistory(id){
+  if(!confirm("Delete last update?")) return;
+
+  fetch('/history/delete_last/'+id, {
+    method:'POST'
+  })
+.then(()=>{
+  showToast("Last update deleted 🗑️");
+  setTimeout(()=>location.reload(), 2500);
+})
+.catch(()=>{
+  showToast("Delete failed ❌", "error");
+});
+}
+function saveNote(id){
+  let textarea = document.getElementById('note_'+id);
+  if(!textarea) return;
+
+  let note = textarea.value;
+
+  // Prevent duplicate save
+  if(textarea.dataset.saving === "true") return;
+  textarea.dataset.saving = "true";
+
+  fetch('/add_note', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({id:id, note:note})
+  })
+  .then(function(res){
+    if(!res.ok) throw new Error();
+
+    document.getElementById('text_'+id).innerText = note || 'No update';
+    document.getElementById('text_'+id).style.display='inline';
+    document.getElementById('edit_'+id).style.display='none';
+
+    showToast("Note saved ✅");
+  })
+  .catch(function(){
+    showToast("Save failed ❌", "error");
+  })
+  .finally(function(){
+    textarea.dataset.saving = "false";
+  });
+}
+
+function viewHistory(id){
+ fetch('/history/'+id)
+ .then(r=>r.json())
+ .then(data=>{
+  if(data.length === 0){
+    showToast("No history found ⚠️", "warning");
+  } else {
+    alert(data.join("\\n"));
+  }
+ })
+ .catch(()=>{
+  showToast("Failed to load history ❌", "error");
+ });
+}
+
+
+
+function updateStatus(id, status){
+ fetch('/update_status', {
+  method:'POST',
+  headers:{'Content-Type':'application/json'},
+  body: JSON.stringify({id:id, status:status})
+ })
+ .then(res=>{
+  if(!res.ok) throw new Error();
+  showToast("Status updated 🔄");
+})
+.catch(()=>{
+  showToast("Update failed ❌", "error");
+});
+}
+
+function generateNotes(){
+  fetch('/notes')
+    .then(res => res.text())
+    .then(data => {
+      document.getElementById('notes').innerText = data;
+      document.getElementById('notesContainer').style.display = 'block';
+
+      showToast("Notes generated 📝");
+    })
+    .catch(()=>{
+      showToast("Failed to generate notes ❌", "error");
+    });
+}
+
+function copyNotes(){
+ let notes = document.getElementById('notes').innerText;
+
+ if(!notes){
+   showToast("No notes to copy ⚠️", "warning");
+   return;
+ }
+
+ navigator.clipboard.writeText(notes)
+ .then(function(){
+   showToast("Notes copied 📋");
+ })
+ .catch(function(){
+   showToast("Copy failed ❌", "error");
+ });
+}
+
+function hideNotes(){
+ document.getElementById('notesContainer').style.display = 'none';
+}
+function handleProduct(product){
+  var escLabel = document.getElementById('esc_label');
+  var escId = document.getElementById('esc_id');
+
+  if(product === 'MB'){
+    escLabel.style.display = 'inline';
+    escId.style.display = 'inline';
+  } else {
+    escLabel.style.display = 'none';
+    escId.style.display = 'none';
+    escId.value = '';
+  }
+}
+
+
+function toggleEscalation(isChecked){
+  var escId = document.getElementById('esc_id');
+
+  if(isChecked){
+    escId.style.display = 'inline';
+  } else {
+    escId.style.display = 'none';
+    escId.value = '';
+  }
+}
+function exportCSV(){
+  fetch('/export_csv')
+    .then(res => res.blob())
+    .then(data => {
+      const url = window.URL.createObjectURL(data);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = "tickets_history.csv";
+      a.click();
+
+      showToast("CSV exported 📊");
+    })
+    .catch(()=>{
+      showToast("CSV export failed ❌", "error");
+    });
+}
+function showToast(message, type="success") {
+  let toast = document.getElementById("toast");
+
+  if(!toast){
+    toast = document.createElement("div");
+    toast.id = "toast";
+    document.body.appendChild(toast);
+  }
+
+  toast.innerText = message;
+
+  toast.classList.remove("error", "warning");
+  toast.classList.add("show");
+
+  if(type === "error") toast.classList.add("error");
+  if(type === "warning") toast.classList.add("warning");
+
+  setTimeout(() => {
+    toast.classList.remove("show");
+  }, 2500);
+}
+function addDiscussion(){
+  let text = document.getElementById("noteInput").value;
+  let priority = document.getElementById("priorityInput").value;
+
+  if(!text.trim()){
+    showToast("Enter a note first ⚠️", "error");
+    return;
+  }
+
+  fetch('/add_discussion', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({note:text, priority:priority})
+  })
+  .then(()=> {
+  document.getElementById("noteInput").value='';
+
+  loadDiscussions();
+
+  showToast("Discussion saved ✅");
+
+  // ✅ ADD THIS
+  toggleDiscussionPanel();
+})
+  .catch(()=>{
+    showToast("Save failed ❌", "error");
+  });
+}
+function loadDiscussions(){
+  fetch('/get_discussions')
+    .then(res=>res.json())
+    .then(data=>{
+      const container = document.getElementById('discussionList');
+      container.innerHTML = '';
+      // ✅ Update count
+      document.getElementById("discussionCount").innerText = data.length;
+      // ✅ Update count
+const badge = document.getElementById("discussionCount");
+badge.innerText = data.length;
+
+// ✅ BONUS → Hide when 0
+if(data.length === 0){
+  badge.style.display = "none";
+} else {
+  badge.style.display = "inline-block";
+}
+      data.forEach(d=>{
+        const div = document.createElement('div');
+        div.className = 'sticky ' + d[2];
+        div.ondblclick = function(){ editDiscussion(d[0], div); };
+
+        const btn = document.createElement('button');
+        btn.innerText = '❌';
+        btn.onclick = function(){ deleteDiscussion(d[0]); };
+
+        const note = document.createElement('div');
+        note.className = 'noteText';
+        note.innerText = d[1];  // ✅ SAFE
+
+        const small = document.createElement('small');
+        small.innerHTML =
+          "🕒 Created: " + (d[3] || '') + "<br>" +
+          "✏️ Updated: " + (d[4] || '');
+
+        div.appendChild(btn);
+        div.appendChild(note);
+        div.appendChild(small);
+
+        container.appendChild(div);
+      });
+    })
+    .catch(err=>{
+      console.error("Discussion load failed:", err);
+    });
+}
+function editDiscussion(id, el){
+
+  // 🚫 Prevent multiple edit triggers
+  if(el.classList.contains("editing")) return;
+  el.classList.add("editing");
+
+  const noteDiv = el.querySelector('.noteText');
+  const oldText = noteDiv.innerText;
+
+  noteDiv.innerHTML = "";
+
+  const textarea = document.createElement("textarea");
+  textarea.value = oldText;
+
+  noteDiv.appendChild(textarea);
+  textarea.focus();
+
+  textarea.onblur = save;
+
+  textarea.onkeydown = function(e){
+    if(e.key === "Enter"){
+      e.preventDefault();
+      save();
+    }
+  };
+
+  function save(){
+    const newText = textarea.value.trim();
+
+    // 🚫 Prevent empty overwrite
+    if(!newText){
+      noteDiv.innerText = oldText;   // restore
+      el.classList.remove("editing");
+      return;
+    }
+
+    fetch('/update_discussion',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({id:id, note:newText})
+    })
+    .then(()=>{
+      loadDiscussions();
+      showToast("Discussion updated ✏️");
+    })
+    .catch(()=>{
+      showToast("Update failed ❌", "error");
+    })
+    .finally(()=>{
+      el.classList.remove("editing");
+    });
+  }
+}
+
+function deleteDiscussion(id){
+  fetch('/delete_discussion/'+id,{method:'POST'})
+    .then(()=>{
+  loadDiscussions();
+  showToast("Discussion deleted 🗑️");
+})
+.catch(()=>{
+  showToast("Delete failed ❌", "error");
+});
+}
+if(document.getElementById('discussionList')){
+  loadDiscussions();
+}
+
+// ✅ Show toast based on URL params (CLEAN)
+const params = new URLSearchParams(window.location.search);
+const msg = params.get("msg");
+
+if(msg){
+  if(msg === "added") showToast("Ticket added ✅");
+  if(msg === "deleted") showToast("Ticket deleted 🗑️");
+  if(msg === "updated") showToast("Update successful 🔄");
+
+  // 🔥 REMOVE PARAM AFTER USE
+  window.history.replaceState({}, document.title, window.location.pathname);
+}
+
+let seconds = 60;
+let isUserInteracting = false;
+
+// 🔥 Detect ANY interaction (input, select, textarea)
+document.addEventListener("focusin", () => {
+  isUserInteracting = true;
+});
+
+document.addEventListener("focusout", () => {
+  isUserInteracting = false;
+});
+
+setInterval(() => {
+
+  // 🚫 Pause when user interacting (includes dropdowns)
+  if (isUserInteracting) {
+    document.getElementById("refreshStatus").innerText = "⏸ Paused (user active)";
+    return;
+  }
+
+  // 🚫 Pause when discussion panel open
+  const panel = document.getElementById("discussionPanel");
+  if (panel && getComputedStyle(panel).right === "0px") {
+    document.getElementById("refreshStatus").innerText = "⏸ Paused (panel open)";
+    return;
+  }
+
+  seconds--;
+
+  document.getElementById("refreshStatus").innerText =
+    "Page auto refresh in: " + seconds + "s";
+
+  if (seconds <= 0) {
+    if(!document.getElementById("toast")?.classList.contains("show")){
+      location.reload();
+    }
+  }
+
+}, 1000);
+
+window.onerror = function(message, source, lineno, colno, error) {
+  console.log("JS Error:", message, "at", lineno);
+};
+function showFloatingHint() {
+  const hint = document.getElementById("floatingHint");
+
+  if (!hint) return; // safety
+
+  hint.style.opacity = "1";
+  hint.style.transform = "translateY(0)";
+
+  setTimeout(() => {
+    hint.style.opacity = "0";
+    hint.style.transform = "translateY(20px)";
+  }, 3000);
+}
+
+const owners = [
+  "TaniaH",
+  "AbhilashG",
+  "RavindraM",
+  "NiheshM",
+  
+  // 👉 add your real names here
+];
+
+const input = document.getElementById("ownerInput");
+const box = document.getElementById("ownerSuggestions");
+
+input.addEventListener("input", function () {
+  const val = this.value.toLowerCase();
+  box.innerHTML = "";
+
+  if (!val) {
+    box.style.display = "none";
+    return;
+  }
+
+  const filtered = owners.filter(o => o.toLowerCase().startsWith(val));
+
+  if (filtered.length === 0) {
+    box.style.display = "none";
+    return;
+  }
+
+  filtered.forEach(o => {
+    const div = document.createElement("div");
+    div.innerText = o;
+
+    div.onclick = () => {
+      input.value = o;
+      box.style.display = "none";
+    };
+
+    box.appendChild(div);
+  });
+
+  box.style.display = "block";
+});
+
+// TAB select first suggestion
+input.addEventListener("keydown", function(e){
+  if(e.key === "Tab"){
+    const first = box.querySelector("div");
+    if(first){
+      e.preventDefault();
+      input.value = first.innerText;
+      box.style.display = "none";
+    }
+  }
+});
+
+console.log("JS ENDED");
+</script>
+
+<div id="toast"></div>
+<div id="floatingHint" style="
+  position: fixed;
+  bottom: 80px;
+  right: 30px;
+  background: #2c3e50;
+  color: white;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: all 0.3s ease;
+  z-index: 9999;
+">
+  ⌨️ Press D to delete selected ticket
+</div>
+</body>
+</html>
